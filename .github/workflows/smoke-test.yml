@@ -1,0 +1,64 @@
+name: smoke-test
+
+# Boots the Flask API against a fresh Postgres database (migrated and seeded
+# the way production is) and calls the routes the React app uses. This is one
+# of the two checks Dependabot auto-merge waits on; the other is the Vercel
+# preview build. Runs on every pull request, on pushes to main, on ci/
+# branches, and by hand from the Actions tab.
+
+on:
+  pull_request:
+  push:
+    branches: [main, "ci/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: smoke
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      # Throwaway CI values only; no real secrets are needed or used.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/smoke
+      SECRET_KEY: ci-smoke-test
+      FLASK_APP: app
+      FLASK_ENV: production
+      SCHEMA: smoke
+      # Storage client is built at import time; uploads are not exercised.
+      SUPABASE_URL: http://127.0.0.1:9
+      SUPABASE_S3_ACCESS_KEY_ID: unused
+      SUPABASE_S3_SECRET_ACCESS_KEY: unused
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Migrate and seed the database
+        run: |
+          flask db upgrade
+          flask seed all
+
+      - name: Smoke test the API
+        run: >-
+          python .github/scripts/smoke_test.py
+          /api/photos/ /api/photos/explore/ /api/photos/1
+          /api/comments/1 /api/reactions/ /api/followers/
+          /api/users/ /api/users/1
