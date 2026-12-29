@@ -3,30 +3,28 @@ import { useDispatch } from 'react-redux';
 import * as commentActions from '../../store/comment'
 
 
-function AddCommentForm({photo, user}) {
+function AddCommentForm({ photo }) {
   const dispatch = useDispatch();
   const [newComment, setNewComment] = useState('')
 
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        const data = {
-          comment: newComment,
-          photo_id: photo.id,
-          user_id: user.id,
-        };
-        if (newComment === "") {
+        if (newComment.trim() === "") {
           return alert("Please enter a comment");
         }
-        dispatch(commentActions.addTheComment(data)).then(() => async (res) => {
-          const data = await res.json();
-          if (data.errors) {
-            return alert(data.errors);
-          }
-          // setErrors2()
-        });
         setNewComment("");
+        const data = await dispatch(
+          commentActions.addTheComment({
+            comment: newComment,
+            photo_id: photo.id,
+          })
+        );
+        if (data.errors) {
+          setNewComment(newComment);
+          alert(data.errors.join("\n"));
+        }
       }}
       className="add-comment-form"
     >

@@ -38,14 +38,15 @@ def edit_photo(photoId):
     form['csrf_token'].data = request.cookies['csrf_token']
     if form.validate_on_submit():
         edit_photo = db.session.get(Photo, photoId)
-        if edit_photo.user_id == current_user.id:
-            edit_photo.caption = form.data['caption']
-            db.session.commit()
-            return edit_photo.to_dict()
-        else:
-            return {'message': 'You are not allowed to edit this photo'}
+        if edit_photo is None:
+            return {'errors': ['Photo not found']}, 404
+        if edit_photo.user_id != current_user.id:
+            return {'errors': ['You are not allowed to edit this photo']}, 403
+        edit_photo.caption = form.data['caption']
+        db.session.commit()
+        return edit_photo.to_dict()
     # print('Unable to validate', form.errors)
-    return {'errors': validation_errors_to_error_messages(form.errors)}
+    return {'errors': validation_errors_to_error_messages(form.errors)}, 400
 
 
 @photo_routes.route('/', methods=['GET'])
@@ -58,76 +59,55 @@ def get_photos():
 @photo_routes.route('/', methods=['POST'])
 @login_required
 def post_photo():
+    """
+    Creates a post from an image link (field "url") or from an uploaded
+    file (field "image"). The Create Post form sends a link.
+    """
     form = AddPhotoForm()
     form['csrf_token'].data = request.cookies['csrf_token']
-    if form.validate_on_submit():
-        if "image" not in request.files:
-            return {"errors": "image required"}, 400
+    if not form.validate_on_submit():
+        return {'errors': validation_errors_to_error_messages(form.errors)}, 400
 
-        image = request.files["image"]
-
+    url = form.data['url']
+    image = request.files.get('image')
+    if image:
         if not allowed_file(image.filename):
-            return {"errors": "file type not permitted"}, 400
+            return {'errors': ['file type not permitted']}, 400
 
         image.filename = get_unique_filename(image.filename)
 
         upload = upload_file_to_s3(image)
 
-        if "url" not in upload:
+        if 'url' not in upload:
             # if the dictionary doesn't have a url key
             # it means that there was an error when we tried to upload
             # so we send back that error message
-            return upload, 400
-        url = upload["url"]
+            return {'errors': [upload['errors']]}, 400
+        url = upload['url']
 
-        new_photo = Photo(
-            url=url,
-            caption=form.data['caption'],
-            user_id=current_user.id)
-        db.session.add(new_photo)
-        db.session.commit()
-        return new_photo.to_dict()
-    return {'errors': validation_errors_to_error_messages(form.errors)}
+    if not url:
+        return {'errors': ['Enter an image link.']}, 400
 
-# @photo_routes.route("/", methods=["POST"])
-# @login_required
-# def upload_image():
-#     if "image" not in request.files:
-#         return {"errors": "image required"}, 400
-
-#     image = request.files["image"]
-
-#     if not allowed_file(image.filename):
-#         return {"errors": "file type not permitted"}, 400
-
-#     image.filename = get_unique_filename(image.filename)
-
-#     upload = upload_file_to_s3(image)
-
-#     if "url" not in upload:
-#         # if the dictionary doesn't have a url key
-#         # it means that there was an error when we tried to upload
-#         # so we send back that error message
-#         return upload, 400
-
-#     url = upload["url"]
-#     # flask_login allows us to get the current user from the request
-#     new_image = Photo(user=current_user, url=url)
-#     db.session.add(new_image)
-#     db.session.commit()
-#     return {"url": url}
+    new_photo = Photo(
+        url=url,
+        caption=form.data['caption'],
+        user_id=current_user.id)
+    db.session.add(new_photo)
+    db.session.commit()
+    return new_photo.to_dict()
 
 
 @photo_routes.route('/<int:photoId>', methods=['DELETE'])
 @login_required
 def delete_photo(photoId):
     del_photo = db.session.get(Photo, photoId)
-    if del_photo.user_id == current_user.id:
-        db.session.delete(del_photo)
-        db.session.commit()
-        return {'message': 'Photo deleted'}
-    else:
-        return {'message': 'You are not the author of this photo'}
+    if del_photo is None:
+        return {'errors': ['Photo not found']}, 404
+    if del_photo.user_id != current_user.id:
+        return {'errors': ['You are not the author of this photo']}, 403
+    db.session.delete(del_photo)
+    db.session.commit()
+    return {'message': 'Photo deleted'}
 
 
 @photo_routes.route('/explore/', methods=['GET'])
@@ -145,6 +125,6 @@ def get_followings_self():
     curr_user = User.query.filter_by(id=current_user.id).first()
     # print(dict(curr_user.user_followings), ' <-------- current user')
     all_followings_self = Photo.query.filter(
-        ~Photo.user_id.in_(curr_user.user_followings)
+        Photo.user_id.in_(curr_user.user_followings())
     )
     return {'photos': [photo.to_dict() for photo in all_followings_self]}

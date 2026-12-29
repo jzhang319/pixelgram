@@ -1,14 +1,27 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import "./PostPhotoModal.css";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { useHistory } from "react-router-dom";
 import * as photoActions from "../../store/photo";
 import * as sessionActions from "../../store/session";
 import { useModal } from "../../context/Modal";
 
-function PostPhotoForm({ setShowModal }) {
-  const user = useSelector((state) => state.session.user);
+// Opens the link the same way the feed does, so a link that is not an image
+// stops here instead of becoming a post with a broken picture.
+const opensAsImage = (url) =>
+  new Promise((resolve) => {
+    const image = new Image();
+    const timer = setTimeout(() => resolve(false), 15000);
+    const finish = (result) => {
+      clearTimeout(timer);
+      resolve(result);
+    };
+    image.onload = () => finish(true);
+    image.onerror = () => finish(false);
+    image.src = url;
+  });
 
+function PostPhotoForm() {
   const dispatch = useDispatch();
   const history = useHistory();
   const { closeModal } = useModal();
@@ -17,38 +30,50 @@ function PostPhotoForm({ setShowModal }) {
   const [caption, setCaption] = useState("");
 
   const [errors, setErrors] = useState([]);
+  const [isPosting, setIsPosting] = useState(false);
 
-  const handleSubmit = (e) => {
+  // closing the window while the link is checked cancels the post
+  const isOpen = useRef(true);
+  useEffect(() => () => {
+    isOpen.current = false;
+  }, []);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isPosting) return;
     setErrors([]);
 
-    dispatch(
-      photoActions.addThePhoto({
-        url: url,
-        caption: caption,
-        user_id: user.id,
-      })
-    )
-      // .then(() => dispatch(sessionActions.authenticate()))
-      .then(async (res) => {
-        const data = await res;
-        if (data && data.errors) {
-          const newErrors = res.errors.map((ele) => {
-            if (ele.includes("url")) {
-              return ele.slice(ele.indexOf(":") + 2);
-              // return ele
-            }
-            return (
-              ele.slice(0, ele.indexOf(":")) + ele.slice(ele.indexOf(":") + 7)
-            );
-          });
-          setErrors(newErrors);
-        } else {
-          history.push("/");
-          closeModal();
-        }
-      })
-      .then(() => dispatch(sessionActions.authenticate()));
+    const link = url.trim();
+    if (!/^https?:\/\//i.test(link)) {
+      setErrors(["Enter a full image link that starts with http:// or https://."]);
+      return;
+    }
+
+    setIsPosting(true);
+    try {
+      if (!(await opensAsImage(link))) {
+        setErrors(["This link does not open an image. Use a link to the image file."]);
+        return;
+      }
+      if (!isOpen.current) return;
+      const data = await dispatch(
+        photoActions.addThePhoto({ url: link, caption })
+      );
+      if (data.errors) {
+        setErrors(data.errors);
+        return;
+      }
+    } catch {
+      setErrors(["Could not reach the server. Try again."]);
+      return;
+    } finally {
+      if (isOpen.current) setIsPosting(false);
+    }
+
+    history.push("/");
+    closeModal();
+    // refreshes the number of posts in the profile menu
+    dispatch(sessionActions.authenticate());
   };
 
   return (
@@ -104,7 +129,9 @@ function PostPhotoForm({ setShowModal }) {
           </label>
         </div>
         <div className="post-button-section">
-          <button className="post-button">POST PHOTO</button>
+          <button className="post-button" disabled={isPosting}>
+            {isPosting ? "POSTING..." : "POST PHOTO"}
+          </button>
         </div>
       </div>
     </form>

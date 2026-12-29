@@ -38,6 +38,8 @@ def get_reaction_single_photo(id):
 @reaction_routes.route('/photos/<int:id>', methods=['POST'])
 @login_required
 def add_reaction_to_photo(id):
+    if db.session.get(Photo, id) is None:
+        return {'errors': ['Photo not found']}, 404
     reaction_check = Reaction.query.filter(
         Reaction.photo_id == id,
         Reaction.user_id == current_user.id

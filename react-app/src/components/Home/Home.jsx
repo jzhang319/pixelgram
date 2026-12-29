@@ -151,7 +151,7 @@ function Home() {
                   }
                   return null;
                 })}
-                {user && <AddCommentForm photo={photo} user={user} />}
+                {user && <AddCommentForm photo={photo} />}
               </div>
             </div>
           );

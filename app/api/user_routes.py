@@ -22,4 +22,6 @@ def user(id):
     Query for a user by id and returns that user in a dictionary
     """
     user = db.session.get(User, id)
+    if user is None:
+        return {'errors': ['User not found']}, 404
     return user.to_dict()

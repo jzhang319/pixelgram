@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useModal } from "../../context/Modal";
 import * as photoActions from "../../store/photo";
@@ -17,27 +17,20 @@ function EditPhotoForm() {
   const { closeModal } = useModal();
 
 
-  useEffect(() => {
-    const errors = [];
-    if (photo.caption.length < 1)
-      errors.push("Caption must be at least 1 character long");
-    setErrors(errors)
-  }, [caption, photo.caption.length]);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    dispatch(
+    const data = await dispatch(
       photoActions.editThePhoto({
         id: photo.id,
         caption: caption,
       })
-    ).catch(async (res) => {
-      const data = await res.json();
-      if (data && data.error) setErrors(data.error);
-    });
+    );
+    if (data.errors) {
+      setErrors(data.errors);
+      return;
+    }
     closeModal();
-    // setShowModal(false);
   };
 
   return (

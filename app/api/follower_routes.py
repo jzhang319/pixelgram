@@ -35,6 +35,10 @@ def get_all_followings():
 @follower_routes.route('/users/<int:id>', methods=['POST'])
 @login_required
 def add_follower(id):
+    if id == current_user.id:
+        return {'errors': ['You cannot follow yourself']}, 400
+    if db.session.get(User, id) is None:
+        return {'errors': ['User not found']}, 404
     follower_check = Follower.query.filter(
         Follower.user_id == id,
         Follower.follower_id == current_user.id

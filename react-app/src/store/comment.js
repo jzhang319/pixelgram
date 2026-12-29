@@ -1,3 +1,5 @@
+import { readErrors } from "./errors";
+
 const GET_COMMENTS = "GET_COMMENTS";
 const getComments = (comments) => {
   return {
@@ -46,6 +48,7 @@ export const putTheComment = (comment) => async (dispatch) => {
     dispatch(putComment(data));
     return data;
   }
+  return { errors: await readErrors(response) };
 };
 
 export const deleteTheComment = (id) => async (dispatch) => {
@@ -58,6 +61,7 @@ export const deleteTheComment = (id) => async (dispatch) => {
     dispatch(deleteComment(id));
     return data;
   }
+  return { errors: await readErrors(response) };
 };
 
 export const addTheComment = (comment) => async (dispatch) => {
@@ -74,6 +78,7 @@ export const addTheComment = (comment) => async (dispatch) => {
     dispatch(addComment(data));
     return data;
   }
+  return { errors: await readErrors(response) };
 };
 
 export const getTheComments = (photoId) => async (dispatch) => {

@@ -1,3 +1,5 @@
+import { readErrors } from "./errors";
+
 const GET_PHOTOS = "GET_PHOTOS";
 
 const getPhotos = (photos) => {
@@ -70,18 +72,16 @@ export const addThePhoto = (photo) => async (dispatch) => {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      user_id: photo.user_id,
       url: photo.url,
       caption: photo.caption,
     }),
   });
-  const data = await response.json();
   if (response.ok) {
+    const data = await response.json();
     dispatch(addPhoto(data));
     return data;
-  } else {
-    return response;
   }
+  return { errors: await readErrors(response) };
 };
 
 export const deleteThePhoto = (photoId) => async (dispatch) => {
@@ -93,6 +93,7 @@ export const deleteThePhoto = (photoId) => async (dispatch) => {
     dispatch(deletePhoto(photoId));
     return data;
   }
+  return { errors: await readErrors(response) };
 };
 
 export const editThePhoto = (photo) => async (dispatch) => {
@@ -109,6 +110,7 @@ export const editThePhoto = (photo) => async (dispatch) => {
     dispatch(editPhoto(data));
     return data;
   }
+  return { errors: await readErrors(response) };
 };
 
 export const getThePhotos = () => async (dispatch) => {

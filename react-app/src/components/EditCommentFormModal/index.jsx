@@ -20,16 +20,16 @@ function EditCommentForm({ id }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    dispatch(
+    const data = await dispatch(
       commentActions.putTheComment({
         id,
         comment,
       })
-    ).catch(async (res) => {
-      const data = await res.json();
-      if (data && data.error) setErrors(data.error);
-    });
-    // history.push(`/photos/${id}`);
+    );
+    if (data.errors) {
+      setErrors(data.errors);
+      return;
+    }
     closeModal();
   };
 

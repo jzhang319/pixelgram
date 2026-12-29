@@ -1,5 +1,5 @@
 import React from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, Redirect } from "react-router-dom";
 import { useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import * as photoActions from "../../store/photo";
@@ -30,6 +30,9 @@ function ExplorePage() {
       dispatch(followerActions.getTheAllFollowers());
     }
   }, [dispatch, user]);
+
+  // the server gives this list to logged-in users only
+  if (!user) return <Redirect to="/" />;
 
   return (
     <div className="homepage-container">
@@ -75,7 +78,7 @@ function ExplorePage() {
                           dispatch(
                             reactionActions.postTheReaction(photo.id, user.id)
                           )
-                            .then(() => dispatch(photoActions.getThePhotos()))
+                            .then(() => dispatch(photoActions.exploreThePhotos()))
                             .then(() =>
                               dispatch(reactionActions.getTheReaction(photo.id))
                             );
@@ -89,7 +92,7 @@ function ExplorePage() {
                           dispatch(
                             reactionActions.postTheReaction(photo.id, user.id)
                           )
-                            .then(() => dispatch(photoActions.getThePhotos()))
+                            .then(() => dispatch(photoActions.exploreThePhotos()))
                             .then(() =>
                               dispatch(reactionActions.getTheReaction(photo.id))
                             );
@@ -153,7 +156,7 @@ function ExplorePage() {
                     }
                     return null;
                   })}
-                  {user && <AddCommentForm photo={photo} user={user} />}
+                  {user && <AddCommentForm photo={photo} />}
                 </div>
               </div>
             );

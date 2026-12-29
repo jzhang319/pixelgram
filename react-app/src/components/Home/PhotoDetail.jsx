@@ -26,36 +26,44 @@ function PhotoDetail() {
   const ulRef = useRef();
 
   const [newComment, setNewComment] = useState("");
+  const [isMissing, setIsMissing] = useState(false);
 
-  const handleAddComment = (e) => {
+  const handleAddComment = async (e) => {
     e.preventDefault();
 
-    const data = {
-      comment: newComment,
-      photo_id: photoId,
-      user_id: user.id,
-    };
-    if (newComment === "") {
+    if (newComment.trim() === "") {
       return alert("Please enter a comment");
     }
-    dispatch(commentActions.addTheComment(data)).then(() => async (res) => {
-      const data = await res.json();
-      if (data.errors) {
-        return alert(data.errors);
-      }
-    });
     setNewComment("");
+    const data = await dispatch(
+      commentActions.addTheComment({ comment: newComment, photo_id: photoId })
+    );
+    if (data.errors) {
+      setNewComment(newComment);
+      alert(data.errors.join("\n"));
+    }
   };
 
   const handleDeletePhoto = async (e) => {
     e.preventDefault();
-    dispatch(photoActions.deleteThePhoto(photoId)).then(() =>
-      history.push("/")
-    );
+    const data = await dispatch(photoActions.deleteThePhoto(photoId));
+    if (data.errors) {
+      return alert(data.errors.join("\n"));
+    }
+    history.push("/");
+  };
+
+  const handleDeleteComment = async (id) => {
+    const data = await dispatch(commentActions.deleteTheComment(id));
+    if (data.errors) {
+      alert(data.errors.join("\n"));
+    }
   };
 
   useEffect(() => {
-    dispatch(photoActions.getThePhoto(photoId));
+    dispatch(photoActions.getThePhoto(photoId)).then((response) =>
+      setIsMissing(!response.ok)
+    );
     dispatch(commentActions.getTheComments(photoId));
     dispatch(reactionActions.getTheReaction(photoId));
 
@@ -73,6 +81,14 @@ function PhotoDetail() {
   }, [dispatch, photoId, showMenu, comments.id]);
 
   const closeMenu = () => setShowMenu(false);
+
+  if (isMissing) {
+    return (
+      <div className="photodetail-container">
+        <h2>This photo is not available.</h2>
+      </div>
+    );
+  }
 
   let content = null;
 
@@ -202,11 +218,7 @@ function PhotoDetail() {
                       {comment.user_id === user.id && (
                         <div
                           className="modal-divs"
-                          onClick={() => {
-                            dispatch(
-                              commentActions.deleteTheComment(comment.id)
-                            );
-                          }}
+                          onClick={() => handleDeleteComment(comment.id)}
                         >
                           Delete Comment
                         </div>
