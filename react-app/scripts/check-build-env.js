@@ -11,7 +11,7 @@ const REACT_APP_DIR = path.join(__dirname, "..");
 
 // Minimal .env-file loader mirroring dotenv's actual precedence rule:
 // a key already present in process.env (even as an empty string) is left
-// alone, matching how Create React App resolves REACT_APP_* vars.
+// alone, matching how Vite resolves env vars (see vite.config.mjs).
 function loadEnvFile(file) {
   if (!fs.existsSync(file)) return;
   for (const rawLine of fs.readFileSync(file, "utf8").split("\n")) {
@@ -27,9 +27,9 @@ function loadEnvFile(file) {
   }
 }
 
-// CRA's real build-time precedence (.env.test is skipped -- that's test
-// only): the FIRST file loaded here wins, since loadEnvFile only fills in
-// keys not already set. So load in highest-to-lowest priority order:
+// Vite's build-time precedence: the FIRST file loaded here wins, since
+// loadEnvFile only fills in keys not already set. So load in
+// highest-to-lowest priority order:
 // .env.production.local > .env.production > .env.local > .env.
 loadEnvFile(path.join(REACT_APP_DIR, ".env.production.local"));
 loadEnvFile(path.join(REACT_APP_DIR, ".env.production"));
