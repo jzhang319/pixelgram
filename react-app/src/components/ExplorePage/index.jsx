@@ -13,7 +13,11 @@ function ExplorePage() {
   const dispatch = useDispatch();
 
   const allPhotos = useSelector((state) =>
-    Object.values(state.photo).sort((a, b) => b.id - a.id)
+    // right after the photo page, state.photo still holds one photo's fields
+    // instead of a list; skip those until the list arrives
+    Object.values(state.photo)
+      .filter((photo) => photo?.url)
+      .sort((a, b) => b.id - a.id)
   );
   // console.log(allPhotos, " <--- allPhotos");
 

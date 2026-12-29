@@ -3,8 +3,29 @@
   flex-direction: column;
   /* justify-content: center;
   align-items: center */
-  margin-top: 80%;
+  /* fixed sizes: a percentage margin follows the form's width, so an error
+     message that made the form wider pushed the button out of the window */
+  width: 300px;
+  max-width: 100%;
+  margin-top: 225px;
   color: black;
+}
+
+.post-form-elements .err-container ul{
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-weight: 700;
+  color: black;
+}
+
+@media (max-width: 907px) {
+  .post-form-elements{
+    margin-top: 165px;
+  }
 }
 
 .post-form-h2{
