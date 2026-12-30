@@ -56,10 +56,13 @@ class User(db.Model, UserMixin):
         return user_followings
 
     def to_dict(self):
+        """
+        The details that other users can see. Keep private data, such as the
+        email address, out of this one: see to_private_dict.
+        """
         return {
             'id': self.id,
             'username': self.username,
-            'email': self.email,
             'profile_url': self.profile_url,
             'created_at': self.created_at,
             'updated_at': self.updated_at,
@@ -73,6 +76,13 @@ class User(db.Model, UserMixin):
             'number_posts': self.number_posts(),
             'user_followings': self.user_followings()
         }
+
+    def to_private_dict(self):
+        """
+        Everything in to_dict plus the email address. Send this only to the
+        user it belongs to.
+        """
+        return {**self.to_dict(), 'email': self.email}
 
     def to_post_dict(self):
         return {

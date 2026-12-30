@@ -17,7 +17,13 @@ function PhotoDetail() {
   const history = useHistory();
   const dispatch = useDispatch();
 
-  const comments = useSelector((state) => Object.values(state.comment));
+  const comments = useSelector((state) =>
+    // right after the feed, state.comment still holds the comments of every
+    // photo; show only the ones that belong to this photo
+    Object.values(state.comment).filter(
+      (comment) => comment.photo_id === Number(photoId)
+    )
+  );
   const currPhoto = useSelector((state) => state.photo);
   const user = useSelector((state) => state.session.user);
   const userReacted = useSelector((state) => state.photo.user_reacted);
